@@ -126,3 +126,46 @@ void muatTransaksi() {
     }
     fclose(fp);
 }
+
+// sorting
+void sortStok(int asc) {
+    for (int i = 0; i < jumlahProduk - 1; i++) {
+        for (int j = 0; j < jumlahProduk - i - 1; j++) {
+            int tukar = asc ? (produk[j].stok > produk[j + 1].stok)
+                            : (produk[j].stok < produk[j + 1].stok);
+            if (tukar) {
+                Produk temp = produk[j];
+                produk[j] = produk[j + 1];
+                produk[j + 1] = temp;
+            }
+        }
+    }
+}
+
+void sortTimestamp(int terbaru) {
+    for (int i = 0; i < jumlahTrx - 1; i++) {
+        for (int j = 0; j < jumlahTrx - i - 1; j++) {
+            int tukar = terbaru ? (trx[j].timestamp < trx[j + 1].timestamp)
+                                : (trx[j].timestamp > trx[j + 1].timestamp);
+            if (tukar) {
+                Transaksi temp = trx[j];
+                trx[j] = trx[j + 1];
+                trx[j + 1] = temp;
+            }
+        }
+    }
+}
+
+void sortNamaPelanggan(int asc) {
+    for (int i = 0; i < jumlahTrx - 1; i++) {
+        for (int j = 0; j < jumlahTrx - i - 1; j++) {
+            int cmp = strcmp(trx[j].pelanggan, trx[j + 1].pelanggan);
+            int tukar = asc ? (cmp > 0) : (cmp < 0);
+            if (tukar) {
+                Transaksi temp = trx[j];
+                trx[j] = trx[j + 1];
+                trx[j + 1] = temp;
+            }
+        }
+    }
+}

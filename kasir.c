@@ -216,3 +216,258 @@ void cetakStruk(Transaksi t, int uangDiterima) {
     printf("|    Terima kasih telah berbelanja!    |\n");
     printf("+--------------------------------------+\n");
 }
+// fitur kasir
+void transaksiBaru() {
+    int idCari, qty, pilihBayar, uang = 0, idx = -1;
+    tampilHeader("Transaksi Kasir Baru");
+    tampilProduk();
+
+    printf("\nPilih ID Roti (0 batal): ");
+    scanf("%d", &idCari);
+    if (idCari == 0) return;
+
+    for (int i = 0; i < jumlahProduk; i++) {
+        if (produk[i].id == idCari) idx = i;
+    }
+    if (idx == -1) {
+        printf("\n[!] Produk tidak ditemukan.\n");
+        pauseScreen();
+        return;
+    }
+
+    printf("Jumlah beli (pcs)      : ");
+    scanf("%d", &qty);
+    if (qty <= 0 || qty > produk[idx].stok) {
+        printf("\n[!] Jumlah tidak valid atau stok tidak mencukupi.\n");
+        pauseScreen();
+        return;
+    }
+
+    Transaksi baru;
+    baru.id = (jumlahTrx == 0) ? 1 : trx[jumlahTrx - 1].id + 1;
+    printf("Nama pelanggan         : ");
+    scanf(" %[^\n]", baru.pelanggan);
+
+    baru.idProduk = produk[idx].id;
+    strcpy(baru.namaProduk, produk[idx].nama);
+    baru.qty = qty;
+    baru.total = produk[idx].harga * qty;
+
+    printf("Metode bayar [1] TUNAI  [2] QRIS : ");
+    scanf("%d", &pilihBayar);
+    strcpy(baru.bayar, (pilihBayar == 2) ? "QRIS" : "TUNAI");
+
+    if (pilihBayar == 1) {
+        printf("Total Rp %d | Uang diterima : Rp ", baru.total);
+        scanf("%d", &uang);
+        if (uang < baru.total) {
+            printf("\n[!] Uang kurang. Transaksi dibatalkan.\n");
+            pauseScreen();
+            return;
+        }
+    }
+
+    time_t now = time(NULL);
+    baru.timestamp = (long)now;
+    strftime(baru.waktu, sizeof(baru.waktu), "%Y-%m-%d %H:%M:%S", localtime(&now));
+
+    produk[idx].stok -= qty;
+    trx[jumlahTrx++] = baru;
+
+    simpanProduk();
+    simpanTransaksi();
+    cetakStruk(baru, uang);
+    pauseScreen();
+}
+
+void riwayatTransaksi() {
+    int sub;
+    tampilHeader("Riwayat & Urutkan Transaksi");
+    printf("Urutkan berdasarkan:\n");
+    printf("  [1] Waktu Terbaru\n");
+    printf("  [2] Waktu Terlama\n");
+    printf("  [3] Nama Pelanggan (A - Z)\n");
+    printf("  [4] Nama Pelanggan (Z - A)\n");
+    printf("Pilih urutan: ");
+    scanf("%d", &sub);
+
+    if (sub == 1) sortTimestamp(1);
+    else if (sub == 2) sortTimestamp(0);
+    else if (sub == 3) sortNamaPelanggan(1);
+    else if (sub == 4) sortNamaPelanggan(0);
+
+    printf("\n");
+    tampilTransaksi();
+    pauseScreen();
+}
+
+void ubahTransaksi() {
+    int idCari, idx = -1, pilihBayar;
+    tampilHeader("Ubah Data Transaksi");
+    tampilTransaksi();
+    if (jumlahTrx == 0) { pauseScreen(); return; }
+
+    printf("\nID Transaksi yang diubah (0 batal): ");
+    scanf("%d", &idCari);
+    if (idCari == 0) return;
+
+    for (int i = 0; i < jumlahTrx; i++) {
+        if (trx[i].id == idCari) idx = i;
+    }
+    if (idx == -1) {
+        printf("\n[!] Transaksi tidak ditemukan.\n");
+        pauseScreen();
+        return;
+    }
+
+    printf("Nama pelanggan baru : ");
+    scanf(" %[^\n]", trx[idx].pelanggan);
+    printf("Metode bayar [1] TUNAI [2] QRIS : ");
+    scanf("%d", &pilihBayar);
+    strcpy(trx[idx].bayar, (pilihBayar == 2) ? "QRIS" : "TUNAI");
+
+    simpanTransaksi();
+    printf("\n[OK] Data transaksi #%d berhasil diperbarui.\n", idCari);
+    pauseScreen();
+}
+
+void hapusTransaksi() {
+    int idCari, idx = -1;
+    tampilHeader("Hapus Transaksi");
+    tampilTransaksi();
+    if (jumlahTrx == 0) { pauseScreen(); return; }
+
+    printf("\nID Transaksi yang dihapus (0 batal): ");
+    scanf("%d", &idCari);
+    if (idCari == 0) return;
+
+    for (int i = 0; i < jumlahTrx; i++) {
+        if (trx[i].id == idCari) idx = i;
+    }
+    if (idx == -1) {
+        printf("\n[!] Transaksi tidak ditemukan.\n");
+        pauseScreen();
+        return;
+    }
+
+    for (int i = 0; i < jumlahProduk; i++) {
+        if (produk[i].id == trx[idx].idProduk) {
+            produk[i].stok += trx[idx].qty;
+        }
+    }
+
+    for (int i = idx; i < jumlahTrx - 1; i++) {
+        trx[i] = trx[i + 1];
+    }
+    jumlahTrx--;
+
+    simpanProduk();
+    simpanTransaksi();
+    printf("\n[OK] Transaksi #%d dihapus dan stok dikembalikan.\n", idCari);
+    pauseScreen();
+}
+
+void daftarStokRoti() {
+    int sub;
+    tampilHeader("Daftar & Urutkan Stok Roti");
+    printf("Urutkan stok:\n");
+    printf("  [1] Stok Terkecil -> Terbesar\n");
+    printf("  [2] Stok Terbesar -> Terkecil\n");
+    printf("Pilih urutan: ");
+    scanf("%d", &sub);
+
+    sortStok(sub == 1);
+    printf("\n");
+    tampilProduk();
+    pauseScreen();
+}
+
+void perbaruiStokRoti() {
+    int idCari, stokBaru, idx = -1;
+    tampilHeader("Perbarui Stok Roti");
+    tampilProduk();
+
+    printf("\nID Roti yang diubah stoknya (0 batal): ");
+    scanf("%d", &idCari);
+    if (idCari == 0) return;
+
+    for (int i = 0; i < jumlahProduk; i++) {
+        if (produk[i].id == idCari) idx = i;
+    }
+    if (idx == -1) {
+        printf("\n[!] Produk tidak ditemukan.\n");
+        pauseScreen();
+        return;
+    }
+
+    printf("Stok baru untuk %s : ", produk[idx].nama);
+    scanf("%d", &stokBaru);
+    if (stokBaru >= 0) {
+        produk[idx].stok = stokBaru;
+        simpanProduk();
+        printf("\n[OK] Stok %s diperbarui menjadi %d.\n", produk[idx].nama, stokBaru);
+    }
+    pauseScreen();
+}
+
+void cariPelanggan() {
+    char keyword[50];
+    int ketemu = 0;
+    tampilHeader("Cari Transaksi Pelanggan");
+    printf("Masukkan nama pelanggan: ");
+    scanf(" %[^\n]", keyword);
+
+    printf("\n+----+----------------+----------------+-----+-----------+-------+---------------------+\n");
+    printf("| ID | Pelanggan      | Produk         | Qty | Total     | Bayar | Waktu               |\n");
+    printf("+----+----------------+----------------+-----+-----------+-------+---------------------+\n");
+    for (int i = 0; i < jumlahTrx; i++) {
+        if (strstr(trx[i].pelanggan, keyword) != NULL) {
+            printf("| %-2d | %-14.14s | %-14.14s | %3d | Rp %-6d | %-5s | %-19s |\n",
+                   trx[i].id, trx[i].pelanggan, trx[i].namaProduk,
+                   trx[i].qty, trx[i].total, trx[i].bayar, trx[i].waktu);
+            ketemu = 1;
+        }
+    }
+    if (!ketemu) {
+        printf("|                         Data pelanggan tidak ditemukan                              |\n");
+    }
+    printf("+----+----------------+----------------+-----+-----------+-------+---------------------+\n");
+    pauseScreen();
+}
+
+// menu utama
+int main() {
+    int menu;
+    muatProduk();
+    muatTransaksi();
+
+    do {
+        tampilHeader("Menu Utama Operasional");
+        printf("  +------------------------------------------------------+\n");
+        printf("  |  [1] Transaksi Kasir Baru                            |\n");
+        printf("  |  [2] Riwayat & Urutkan Transaksi                     |\n");
+        printf("  |  [3] Ubah Data Transaksi                             |\n");
+        printf("  |  [4] Hapus Transaksi                                 |\n");
+        printf("  |  [5] Daftar & Urutkan Stok Roti                      |\n");
+        printf("  |  [6] Perbarui Stok Roti                              |\n");
+        printf("  |  [7] Cari Transaksi Pelanggan                        |\n");
+        printf("  |  [0] Keluar                                          |\n");
+        printf("  +------------------------------------------------------+\n");
+        printf("\n  Pilih menu (0-7): ");
+        scanf("%d", &menu);
+
+        switch (menu) {
+            case 1: transaksiBaru(); break;
+            case 2: riwayatTransaksi(); break;
+            case 3: ubahTransaksi(); break;
+            case 4: hapusTransaksi(); break;
+            case 5: daftarStokRoti(); break;
+            case 6: perbaruiStokRoti(); break;
+            case 7: cariPelanggan(); break;
+        }
+    } while (menu != 0);
+
+    clearScreen();
+    printf("Data tersimpan otomatis di produk.txt & transaksi.txt. Terima kasih!\n");
+    return 0;
+}

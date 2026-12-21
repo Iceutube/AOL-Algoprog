@@ -169,3 +169,50 @@ void sortNamaPelanggan(int asc) {
         }
     }
 }
+
+// struk
+void tampilProduk() {
+    printf("+----+----------------------+------------+--------+\n");
+    printf("| ID | Nama Roti            | Harga      | Stok   |\n");
+    printf("+----+----------------------+------------+--------+\n");
+    for (int i = 0; i < jumlahProduk; i++) {
+        printf("| %-2d | %-20s | Rp %-7d | %6d |\n",
+               produk[i].id, produk[i].nama, produk[i].harga, produk[i].stok);
+    }
+    printf("+----+----------------------+------------+--------+\n");
+}
+
+void tampilTransaksi() {
+    printf("+----+----------------+----------------+-----+-----------+-------+---------------------+\n");
+    printf("| ID | Pelanggan      | Produk         | Qty | Total     | Bayar | Waktu               |\n");
+    printf("+----+----------------+----------------+-----+-----------+-------+---------------------+\n");
+    if (jumlahTrx == 0) {
+        printf("|                            Belum ada transaksi tercatat                             |\n");
+    }
+    for (int i = 0; i < jumlahTrx; i++) {
+        printf("| %-2d | %-14.14s | %-14.14s | %3d | Rp %-6d | %-5s | %-19s |\n",
+               trx[i].id, trx[i].pelanggan, trx[i].namaProduk,
+               trx[i].qty, trx[i].total, trx[i].bayar, trx[i].waktu);
+    }
+    printf("+----+----------------+----------------+-----+-----------+-------+---------------------+\n");
+}
+
+void cetakStruk(Transaksi t, int uangDiterima) {
+    printf("\n+--------------------------------------+\n");
+    printf("|           STRUK BAKEAWAY             |\n");
+    printf("+--------------------------------------+\n");
+    printf("| ID Order  : #%-23d |\n", t.id);
+    printf("| Waktu     : %-24s |\n", t.waktu);
+    printf("| Pelanggan : %-24.24s |\n", t.pelanggan);
+    printf("+--------------------------------------+\n");
+    printf("| %-20.20s x%-2d  Rp %-7d |\n", t.namaProduk, t.qty, t.total);
+    printf("+--------------------------------------+\n");
+    printf("| Total (%-5s)          Rp %-10d |\n", t.bayar, t.total);
+    if (strcmp(t.bayar, "TUNAI") == 0) {
+        printf("| Tunai                  Rp %-10d |\n", uangDiterima);
+        printf("| Kembalian              Rp %-10d |\n", uangDiterima - t.total);
+    }
+    printf("+--------------------------------------+\n");
+    printf("|    Terima kasih telah berbelanja!    |\n");
+    printf("+--------------------------------------+\n");
+}
